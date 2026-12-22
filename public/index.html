@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A naval guessing game for two. Play a friend with a room code, or play the bot.">
+  <meta name="theme-color" content="#183453">
+  <title>Fleet Grid War</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23183453' d='M0 0h12v12H0z'/%3E%3Cpath fill='%23d1403a' d='M5 1h1v2h2v-1h1v2h1v5h-1v2h-6v-2h-1v-4h1v-2h2z'/%3E%3Cpath fill='%23f08a3c' d='M5 4h2v2h1v4h-4v-3h1z'/%3E%3Cpath fill='%23fbd45a' d='M5 7h2v3h-2z'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jersey-15.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/vendor/bootstrap-5.3.9.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body data-screen="lobby">
+  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
+  <!-- Hidden by styles.css, so it shows only when the page is opened without the game server -->
+  <p class="no-server"><strong>The game server is not running, or this is the wrong address.</strong> Go Live and opening this file directly do not work. Double-click "Play Fleet Grid War.bat", or press F5 in VS Code, then use <a href="http://localhost:3000">http://localhost:3000</a>.</p>
+  <header class="topbar">
+    <p class="brand">Fleet <span>Grid War</span></p>
+    <div class="topbar-actions">
+      <button type="button" id="chat-toggle" class="btn btn-secondary" aria-expanded="false" aria-controls="chat-panel" hidden>Chat</button>
+      <button type="button" id="sound-toggle" class="btn btn-secondary">Sound on</button>
+      <button type="button" id="leave" class="btn btn-secondary" hidden>Leave</button>
+    </div>
+  </header>
+  <p id="connection-banner" class="connection-banner" role="status" hidden></p>
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <main>
+    <!-- WAITING, or no room yet -->
+    <section id="screen-lobby" class="screen">
+      <div id="lobby-menu">
+        <h1 class="title">Fleet <span>Grid War</span></h1>
+        <div id="lobby-panel" class="window menu">
+          <div class="name-field">
+            <label for="player-name">Captain</label>
+            <input id="player-name" class="form-control" maxlength="20" autocomplete="nickname" placeholder="Your name">
+          </div>
+
+          <form id="bot-form" autocomplete="off">
+            <h2>Fight the bot</h2>
+            <fieldset class="levels">
+              <legend class="visually-hidden">Difficulty</legend>
+              <input type="radio" class="btn-check" name="difficulty" id="difficulty-easy" value="easy" aria-describedby="difficulty-hint">
+              <label for="difficulty-easy">Easy</label>
+              <input type="radio" class="btn-check" name="difficulty" id="difficulty-normal" value="normal" aria-describedby="difficulty-hint">
+              <label for="difficulty-normal">Normal</label>
+              <input type="radio" class="btn-check" name="difficulty" id="difficulty-hard" value="hard" aria-describedby="difficulty-hint">
+              <label for="difficulty-hard">Hard</label>
+              <input type="radio" class="btn-check" name="difficulty" id="difficulty-brutal" value="brutal" aria-describedby="difficulty-hint">
+              <label for="difficulty-brutal">Brutal</label>
+              <input type="radio" class="btn-check" name="difficulty" id="difficulty-insane" value="insane" aria-describedby="difficulty-hint">
+              <label for="difficulty-insane">Insane</label>
+            </fieldset>
+            <p id="difficulty-hint" class="difficulty-hint" role="status"></p>
+            <button class="btn btn-primary">Set sail</button>
+          </form>
+
+          <h2>Play a friend</h2>
+          <div class="friend">
+            <button type="button" id="create" class="btn btn-secondary">Host a room</button>
+            <form id="join-form">
+              <input id="room-code-input" class="form-control" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" placeholder="Code" required>
+              <button class="btn btn-secondary">Join</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="lobby-waiting" class="window waiting" hidden>
+        <h1>Room open</h1>
+        <p>Give this code to your opponent. The game starts when they join.</p>
+        <ol id="room-code" class="hoist" aria-label="Room code"></ol>
+        <button type="button" id="copy-link" class="btn btn-primary">Copy invite link</button>
+      </div>
+    </section>
+
+    <!-- PLACEMENT -->
+    <section id="screen-placement" class="screen placement" hidden>
+      <div class="placement-info">
+        <div class="window dialogue">
+          <span class="captain" aria-hidden="true"></span>
+          <div>
+            <h1>Place your fleet</h1>
+            <p id="placement-hint" class="hint" role="status"></p>
+          </div>
+        </div>
+        <div id="dock" class="window dock" role="group" aria-label="Ships to place"></div>
+        <div class="buttons">
+          <button type="button" id="rotate" class="btn btn-secondary">Rotate <kbd>R</kbd></button>
+          <button type="button" id="randomize" class="btn btn-secondary">Randomize</button>
+          <button type="button" id="reset" class="btn btn-secondary">Reset</button>
+        </div>
+        <button type="button" id="ready" class="btn btn-primary">Ready / Lock In</button>
+        <p id="placement-opponent"></p>
+      </div>
+      <div id="placement-board"></div>
+    </section>
+
+    <!-- BATTLE -->
+    <section id="screen-battle" class="screen battle" hidden>
+      <div class="window dialogue">
+        <span class="captain" aria-hidden="true"></span>
+        <div>
+          <h1 id="turn" class="turn" role="status"></h1>
+          <p id="captain-says"></p>
+        </div>
+      </div>
+      <div class="side-radar">
+        <h2 id="radar-title"></h2>
+        <div id="radar-board"></div>
+      </div>
+      <div class="side-own">
+        <h2>Your fleet</h2>
+        <div id="own-board"></div>
+      </div>
+      <div class="window enemy-fleet">
+        <ul id="enemy-ships" class="rack" aria-label="Enemy ships"></ul>
+        <p id="counters" class="counters"></p>
+      </div>
+      <div class="window log">
+        <h2 id="log-title" class="visually-hidden">Battle log</h2>
+        <ol id="battle-log" class="battle-log" aria-labelledby="log-title" aria-live="polite" tabindex="0"></ol>
+      </div>
+    </section>
+
+    <!-- FINISHED -->
+    <section id="screen-result" class="screen result" hidden>
+      <div class="window result-head">
+        <span class="captain" aria-hidden="true"></span>
+        <div>
+          <h1 id="result-title" tabindex="-1"></h1>
+          <p id="result-reason"></p>
+          <div class="buttons">
+            <button type="button" id="rematch" class="btn btn-primary">Play again</button>
+            <button type="button" id="result-leave" class="btn btn-secondary">Back to lobby</button>
+          </div>
+          <p id="rematch-status" class="rematch-status" role="status"></p>
+        </div>
+        <table id="result-score" class="score"></table>
+      </div>
+      <div class="result-boards">
+        <div><h2 id="result-enemy-title"></h2><div id="result-enemy-board"></div></div>
+        <div><h2>Your fleet</h2><div id="result-own-board"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Chat, offered only when the opponent is a person -->
+  <aside id="chat-panel" class="chat-panel window" aria-label="Chat" hidden>
+    <div class="chat-head">
+      <strong id="chat-title">Chat</strong>
+      <button type="button" id="chat-mute" class="btn btn-sm btn-secondary" aria-pressed="false">Mute</button>
+    </div>
+    <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+    <p id="chat-error" class="chat-error" role="alert"></p>
+    <form id="chat-form" class="input-group">
+      <input id="chat-input" class="form-control" maxlength="200" autocomplete="off" aria-label="Message" placeholder="Message">
+      <button class="btn btn-secondary">Send</button>
+    </form>
+  </aside>
+
+  <noscript><p class="connection-banner">This game needs JavaScript.</p></noscript>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

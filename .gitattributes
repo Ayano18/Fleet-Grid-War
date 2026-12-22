@@ -1,0 +1,11 @@
+# Same line endings for everyone, whatever their computer uses
+* text=auto eol=lf
+
+# Windows needs its own line endings to run this
+*.bat text eol=crlf
+
+*.png binary
+*.woff2 binary
+
+# Other people's code: leave it out of GitHub's language statistics
+public/vendor/** linguist-vendored
