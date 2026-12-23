@@ -1,5 +1,4 @@
-// Fleet placement: drag ships, or tap a ship and then a square, or use the keyboard.
-// These checks are for quick feedback only. The server validates the fleet again.
+// The checks in here are just quick feedback, the server validates the fleet again.
 import { createBoard, shipCells } from './boardView.js';
 import { createShipElement } from './ships.js';
 
@@ -14,7 +13,7 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
   let orientation = 'H';
   let locked = false;
   let drag = null;
-  let hover = null; // square under the mouse or keyboard focus
+  let hover = null;
   let ignoreClick = false;
 
   const dock = $('dock');
@@ -40,7 +39,6 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
     });
   }
 
-  /** Slides a position back onto the grid if the ship would stick out. */
   function clamp(id, pos) {
     const max = gridSize - lengthOf(id);
     const limit = (value, high) => Math.min(Math.max(value, 0), high);
@@ -154,8 +152,6 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
     render();
   }
 
-  // --- Dragging (pointer events cover mouse, pen and touch) ----------------
-
   function dragPosition() {
     const { row, col } = board.squareAt(drag.x, drag.y);
     // Off the board entirely: no position. Slightly over an edge: slide back on.
@@ -207,6 +203,8 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
     drag = null;
     if (!active) return; // a tap: the click handler deals with it
     ghost.remove();
+    // The browser sends a click right after the drop. Without this it would select or
+    // rotate the ship that was just put down.
     ignoreClick = true;
     setTimeout(() => { ignoreClick = false; }, 50);
     selectedId = id;
@@ -224,6 +222,7 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
     const id = square && shipAt(square.row, square.col);
     if (!id) return;
     const pos = placed.get(id);
+    // how many squares along the ship it was grabbed (one of the two is always 0)
     beginDrag(event, id, square.row - pos.row + square.col - pos.col);
   });
   window.addEventListener('pointermove', (event) => {
@@ -245,8 +244,6 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
   window.addEventListener('pointercancel', (event) => {
     if (event.pointerId === drag?.pointerId) endDrag(false);
   });
-
-  // --- Hover, keyboard and buttons -----------------------------------------
 
   const setHover = (event) => {
     if (event.pointerType === 'touch') return;
@@ -292,7 +289,6 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
   }
 
   return {
-    /** Start fresh for a new room. */
     reset(newFleet, newGridSize) {
       fleet = newFleet;
       gridSize = newGridSize;
@@ -300,7 +296,6 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
       buildDock();
       clear();
     },
-    /** A layout suggested by the server. Still editable. */
     setLayout(ships) {
       if (locked) return;
       endDrag(false);
@@ -310,7 +305,7 @@ export function createPlacement({ onRandomize, onReady, onPlace }) {
       onPlace();
       render();
     },
-    /** `ships` is the fleet the server has locked in, or null while still editing. */
+    // ships is null while the player is still editing
     sync(ships) {
       const wasLocked = locked;
       locked = Boolean(ships);

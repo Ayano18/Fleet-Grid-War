@@ -11,7 +11,6 @@ export function validateChatText(input) {
   return { ok: true, text };
 }
 
-/** Sliding window limiter. Returns a function that says whether to allow one more. */
 export function createRateLimiter({ max, windowMs, now = Date.now }) {
   let recent = [];
   return () => {

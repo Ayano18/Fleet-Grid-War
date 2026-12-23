@@ -1,9 +1,5 @@
-/* The look: an old console game. art.js draws the pictures and passes them in as
-   custom properties; here they are scaled up without smoothing. Bootstrap supplies
-   the plain form controls. It and the fonts are stored in this project, so nothing
-   here needs the internet.
-
-   --u is one "pixel" of the windows and buttons, --s one pixel of a board. */
+/* --u is one "pixel" of the windows and buttons, --s one pixel of a board.
+   The pictures (--fire, --captain...) come from art.js. */
 @font-face {
   font-family: "Jersey 10";
   src: url("/fonts/jersey-10.woff2") format("woff2");
@@ -16,7 +12,7 @@
 }
 
 :root, [data-bs-theme=light] {
-  /* the same names as PALETTE in art.js */
+  /* same names as PALETTE in art.js, but --red and --dark are a bit darker here */
   --ink: #2b2137;
   --navy: #183453;
   --deep: #20456b;
@@ -76,7 +72,6 @@ h1:focus-visible { outline: none; }
     0 calc(-1 * var(--u)) var(--ink), 0 var(--u) var(--ink), calc(-1 * var(--u)) 0 var(--ink), var(--u) 0 var(--ink);
 }
 
-/* Controls */
 .btn {
   --bs-btn-border-width: 0;
   --bs-btn-border-radius: 0;
@@ -142,7 +137,6 @@ h1:focus-visible { outline: none; }
 .buttons { display: flex; flex-wrap: wrap; gap: calc(2 * var(--u)); }
 kbd { margin-left: .5rem; padding: 0; background: none; color: var(--plum); font: inherit; }
 
-/* Frame */
 .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
 body { isolation: isolate; }
 .topbar {
@@ -298,7 +292,6 @@ body { isolation: isolate; }
   75% { opacity: 1; background-position: 100% 0; }
 }
 
-/* Ships */
 .ship { z-index: 2; pointer-events: none; }
 .ship canvas { display: block; width: 100%; height: 100%; }
 #radar-board .ship.sunk { animation: reveal .6s steps(1); }
@@ -315,7 +308,6 @@ body { isolation: isolate; }
 .dialogue p { margin-top: .3rem; }
 .turn.mine { color: var(--red); }
 
-/* Placement */
 .placement { display: grid; grid-template-columns: minmax(0, 30rem) max-content; gap: 2.5rem; justify-content: center; align-items: start; }
 .placement-info { display: grid; gap: .9rem; }
 .placement-info .hint { min-height: 3.3em; }
@@ -342,7 +334,6 @@ body { isolation: isolate; }
 .dock-ship.placed .ship { opacity: .3; }
 .placement .buttons .btn { flex: 1; }
 
-/* Battle */
 .battle {
   display: grid;
   grid-template: "radar captain" auto "radar own" auto "enemy log" auto / max-content minmax(0, 27rem);
@@ -378,7 +369,6 @@ body { isolation: isolate; }
 .battle-log [data-outcome=note] { grid-template-columns: 1fr; color: var(--dark); }
 .log { padding-block: calc(3 * var(--u)); }
 
-/* Result */
 .result { max-width: 72rem; }
 .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
 .result-head .captain { --u: 6px; align-self: flex-end; margin-bottom: calc(-2 * var(--u)); }
@@ -393,7 +383,6 @@ body { isolation: isolate; }
 .score tr:first-child th { border-bottom: var(--u) solid var(--sand); }
 .result-boards { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 1.5rem; margin-top: 1.5rem; }
 
-/* Chat */
 #chat-toggle.unread { background: var(--yellow); }
 .chat-panel { position: fixed; z-index: 10; top: 4rem; right: .75rem; width: min(23rem, calc(100vw - 2rem)); }
 .connection-banner:not([hidden]) ~ .chat-panel { top: 7.5rem; } /* keep the countdown visible */

@@ -54,7 +54,6 @@ export function createChat({ send }) {
   return {
     showError,
 
-    /** Shows chat only while there is a person to talk to. */
     sync(state) {
       const available = Boolean(state?.enemy && !state.enemy.isBot);
       $('chat-toggle').hidden = !available;
@@ -64,7 +63,7 @@ export function createChat({ send }) {
         return;
       }
       myId = state.youId;
-      if (conversation !== state.enemy.id) { // someone new: start clean
+      if (conversation !== state.enemy.id) {
         conversation = state.enemy.id;
         log.replaceChildren();
         showError('');

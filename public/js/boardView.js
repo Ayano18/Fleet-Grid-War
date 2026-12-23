@@ -1,5 +1,3 @@
-// Draws one 10x10 board. Used for placement, your fleet, the enemy's waters and
-// the result screen. It only ever shows what the server sent.
 import { createShipElement } from './ships.js';
 
 const SIZE = 10;
@@ -13,13 +11,12 @@ export function shipCells({ row, col, orientation }, length) {
   ));
 }
 
-/** The server describes revealed enemy ships by their squares alone. */
+// Revealed enemy ships come as a list of squares, with no orientation.
 export function shipFromCells({ id, length, cells }) {
   const [first, second] = cells;
   return { id, length, ...first, orientation: first.col === second.col ? 'V' : 'H' };
 }
 
-/** onCell(row, col) makes the board interactive (mouse, touch and keyboard). */
 export function createBoard(root, { label, onCell = null, radar = false }) {
   root.classList.add('board');
   root.classList.toggle('radar', radar);
@@ -60,14 +57,13 @@ export function createBoard(root, { label, onCell = null, radar = false }) {
     }
   }
   const all = cells.flat();
-  let drawn = new Map(); // ship elements on the board, by everything that affects their look
+  let drawn = new Map();
 
   const positionOf = (target) => {
     const cell = target.closest?.('.cell');
     return cell ? { row: Number(cell.dataset.row), col: Number(cell.dataset.col) } : null;
   };
 
-  /** Lights up the letter and number of the square being aimed at. */
   const aim = (at) => {
     axis.row.forEach((mark, i) => mark.classList.toggle('on', i === at?.row));
     axis.col.forEach((mark, i) => mark.classList.toggle('on', i === at?.col));
@@ -102,7 +98,7 @@ export function createBoard(root, { label, onCell = null, radar = false }) {
     root,
     positionOf,
 
-    /** Which square is under a screen position, even outside the grid. */
+    // Also works off the board, so row and col can be negative or past the end.
     squareAt(x, y) {
       const box = cells[0][0].getBoundingClientRect();
       return { row: Math.floor((y - box.top) / box.height), col: Math.floor((x - box.left) / box.width) };
@@ -151,12 +147,11 @@ export function createBoard(root, { label, onCell = null, radar = false }) {
       }
     },
 
-    /** Plays the splash or explosion on squares that were just resolved. */
     impact(squares) {
       for (const { row, col } of squares) {
         const cell = cells[row][col];
         cell.classList.remove('impact');
-        void cell.offsetWidth; // restart the animation
+        void cell.offsetWidth; // force a reflow, otherwise the animation won't restart
         cell.classList.add('impact');
       }
     },

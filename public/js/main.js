@@ -1,5 +1,3 @@
-// App state, screen switching and Socket.IO wiring. The server owns the game:
-// every `room:state` message is the full public picture, and this file draws it.
 import { installArt } from './art.js';
 import { coord, createBoard, shipFromCells } from './boardView.js';
 import { captainLine } from './captain.js';
@@ -27,19 +25,14 @@ const $ = (id) => document.getElementById(id);
 installArt();
 const socket = window.io();
 let state = null; // latest room:state, plus `you` and `enemy`
-let myShips = []; // from fleet:confirmed
-let gameOver = null; // from game:over
-let lastShot = null; // from shot:result, for the captain to talk about
-let placementRoom = null; // room the placement screen was set up for
+let myShips = [];
+let gameOver = null;
+let lastShot = null;
+let placementRoom = null;
 let firing = false;
 let resultTimer = null;
 
-// --- Talking to the server --------------------------------------------------
-
-/**
- * Sends an event and resolves to the server's reply. Refusals also arrive as
- * `action:error`, which is what shows them to the player.
- */
+// Refusals also arrive as action:error, so only the no-reply cases are shown from here.
 function send(event, payload = {}) {
   const giveUp = (message) => {
     notify(message);
@@ -78,7 +71,7 @@ function returnToLobby(message) {
   gameOver = null;
   myShips = [];
   placementRoom = null;
-  $('bot-form').reset(); // the difficulty is chosen afresh for every new game
+  $('bot-form').reset();
   showDifficulty();
   trackOpponent(null);
   render(null);
@@ -89,8 +82,6 @@ async function leaveGame() {
   if (state?.phase === 'BATTLE' && !window.confirm('Leave this game? It counts as a loss.')) return;
   if ((await send('room:leave')).ok) returnToLobby();
 }
-
-// --- Notices ----------------------------------------------------------------
 
 let noticeTimer = null;
 function notify(text) {
@@ -126,8 +117,6 @@ function trackOpponent(connection) {
   showConnection();
 }
 
-// --- Screens ----------------------------------------------------------------
-
 const placement = createPlacement({
   onRandomize: () => send('fleet:randomize'),
   onReady: (ships) => send('fleet:submit', { ships }),
@@ -159,7 +148,6 @@ function show(name) {
   scene.refresh(); // the menu and the room code windows differ in size
 }
 
-/** The enemy's five ships, with the sunk ones crossed off. */
 function renderRack(list, player) {
   const sunk = sunkIds(player);
   list.replaceChildren(...state.fleet.map(({ id, name, length }) => {
@@ -179,7 +167,6 @@ const hits = (shots) => shots.filter((s) => s.outcome !== 'miss').length;
 const accuracy = (shots) => (shots.length ? `${Math.round((hits(shots) / shots.length) * 100)}%` : '0%');
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** You against them, one row per figure. */
 function renderScore(table, you, enemy) {
   const mine = enemy.shotsReceived;
   const theirs = you.shotsReceived;
@@ -259,7 +246,7 @@ function addToLog(outcome, ...parts) {
     part.textContent = text;
     return [part, ' '];
   }));
-  $('battle-log').prepend(entry); // newest first
+  $('battle-log').prepend(entry);
   while ($('battle-log').childElementCount > LOG_LIMIT) $('battle-log').lastElementChild.remove();
 }
 
@@ -316,8 +303,6 @@ function render(previous) {
   }
 }
 
-// --- Socket events ----------------------------------------------------------
-
 socket.on('connect', async () => {
   offline = false;
   showConnection();
@@ -351,7 +336,7 @@ socket.on('fleet:confirmed', ({ ships, ready }) => {
 });
 socket.on('shot:result', (shot) => {
   const { shooterId, row, col, outcome, sunkShip } = shot;
-  lastShot = shot; // room:state follows and redraws the captain
+  lastShot = shot;
   const mine = shooterId === state.youId;
   (mine ? radar : own).impact(sunkShip ? sunkShip.cells : [{ row, col }]);
   sound.play(outcome);
@@ -369,8 +354,6 @@ socket.on('action:error', ({ code, message }) => {
 socket.on('chat:message', (message) => chat.receive(message));
 socket.on('room:closed', () => returnToLobby('The room was closed because nobody was playing.'));
 socket.on('session:replaced', () => returnToLobby('This game was opened in another tab.'));
-
-// --- Lobby and header controls ----------------------------------------------
 
 show('lobby');
 

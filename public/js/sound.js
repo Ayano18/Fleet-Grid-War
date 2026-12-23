@@ -1,4 +1,3 @@
-// Every effect is synthesised with the Web Audio API, so there are no audio files.
 const STORAGE_KEY = 'bgw:muted';
 let context = null;
 let muted = localStorage.getItem(STORAGE_KEY) === '1';
@@ -19,6 +18,7 @@ for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, unl
 function envelope(volume, start, duration) {
   const gain = context.createGain();
   gain.gain.setValueAtTime(volume, start);
+  // 0.0001 because an exponential ramp can't go to 0
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   gain.connect(context.destination);
   return gain;

@@ -5,7 +5,6 @@ const SQUARE = 12;
 const AFLOAT = { deck: 'pale', side: 'grey', dark: 'dark', mark: 'white', centre: 'red', steel: 'ink' };
 const WRECK = { deck: '#5a3d4a', side: '#46303f', dark: '#3a2735', mark: '#6b4a55', centre: 'plum', steel: 'ink' };
 
-/** A pointed hull, `half` pixels either side of the middle line. */
 function hull(px, long, half, c) {
   const top = 6 - half;
   px(1, top, long - 6, half * 2, 'ink');
@@ -18,7 +17,7 @@ function hull(px, long, half, c) {
   px(2, 4 + half, long - 8, 1, c.side);
 }
 
-/** A gun turret; `aim` is 1 for forward, -1 for aft. */
+// aim: 1 is forward, -1 is aft
 function turret(px, x, aim, c) {
   px(x - 2, 4, 4, 4, c.dark);
   px(x - 1, 5, 2, 1, c.deck);

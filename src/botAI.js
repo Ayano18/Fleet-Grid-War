@@ -1,5 +1,4 @@
-// The bot plays by the same rules as a person: it is told the outcome of its own
-// shots and nothing else. It is never handed the opponent's board, at any level.
+// The bot only learns the results of its own shots. Never hand it the player's board.
 import { FLEET, GRID_SIZE } from './config.js';
 import { cellKey, inBounds, shipCells } from './gameLogic.js';
 
@@ -10,8 +9,7 @@ import { cellKey, inBounds, shipCells } from './gameLogic.js';
  * brutal  fires where the remaining ships have the most ways to fit
  * insane  aims like brutal, and fires again after every hit
  *
- * Insane differs by rule, not by aim: brutal already gets nearly all there is from
- * what it is allowed to know, and simulating whole fleets measured no better.
+ * insane doesn't aim any better than brutal, it just gets the extra shots
  */
 export const BOT_DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard', 'brutal', 'insane']);
 
@@ -22,7 +20,7 @@ const AXES = [
 ];
 const fromKey = (key) => ({ row: Math.floor(key / GRID_SIZE), col: key % GRID_SIZE });
 
-/** Every way a ship of each length can lie on an empty grid, as lists of cell keys. */
+// ship length -> every way it can lie on an empty grid, as lists of cell keys
 const PLACEMENTS = new Map([...new Set(FLEET.map((s) => s.length))].map((length) => {
   const list = [];
   for (let key = 0; key < TOTAL; key += 1) {
@@ -42,18 +40,16 @@ export class BotAI {
     this.tried = new Set();
     this.openHits = []; // hits on ships that are still afloat
     this.afloat = FLEET.map(({ id, length }) => ({ id, length }));
-    this.queue = []; // normal and hard: squares worth trying next; empty means hunting
-    this.parity = rng() < 0.5 ? 0 : 1; // hard: which checkerboard colour to hunt on
+    this.queue = []; // normal and hard only, empty means hunting
+    this.parity = rng() < 0.5 ? 0 : 1; // which checkerboard colour hard hunts on
   }
 
-  /** Picks an untried square, or null once the whole grid has been used. */
   nextShot() {
     const shot = this.#choose();
     if (shot) this.tried.add(cellKey(shot.row, shot.col));
     return shot;
   }
 
-  /** Feeds back what the server announced: { row, col, outcome, sunkShip }. */
   recordResult({ row, col, outcome, sunkShip }) {
     this.tried.add(cellKey(row, col));
     if (outcome !== 'miss') this.openHits.push({ row, col });
@@ -81,7 +77,6 @@ export class BotAI {
     return cells.length ? cells[Math.floor(this.rng() * cells.length)] : null;
   }
 
-  /** The untried square with the highest score, ties broken at random. */
   #best(scores) {
     let top = 0;
     let keys = [];
@@ -101,8 +96,6 @@ export class BotAI {
   #openCells() {
     return Array.from({ length: TOTAL }, (_, key) => fromKey(key)).filter((c) => this.#isOpen(c));
   }
-
-  // --- normal and hard -----------------------------------------------------
 
   #targetCells() {
     const hitKeys = new Set(this.openHits.map((c) => cellKey(c.row, c.col)));
@@ -139,12 +132,8 @@ export class BotAI {
     return [...neighbours.values()];
   }
 
-  // --- brutal and insane ---------------------------------------------------
-
-  /**
-   * For each ship still afloat, every position that fits the results so far. A
-   * position made only of hits is ruled out: that ship would have been called sunk.
-   */
+  // Every position each remaining ship could still be in. A position made only of hits is
+  // ruled out, because that ship would already have been called sunk.
   #possiblePositions(hits) {
     const isPossible = (keys) => {
       let hitCount = 0;
@@ -157,7 +146,9 @@ export class BotAI {
     return this.afloat.map(({ length }) => PLACEMENTS.get(length).filter(isPossible));
   }
 
-  /** Scores each square by how many positions cover it, one ship at a time. */
+  // A square scores a point for every position that covers it. Positions running through
+  // open hits count for more: 2 hits is x10, 3 hits is x100. Without that it wanders off the
+  // line it is following, because the squares around a hit have plenty of fits too.
   #countFits() {
     const scores = new Float64Array(TOTAL);
     const hits = new Set(this.openHits.map((c) => cellKey(c.row, c.col)));

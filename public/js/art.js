@@ -1,13 +1,11 @@
-// The pixel art kit: one palette, a helper for drawing on small canvases, and the
-// small pictures the stylesheet uses. Everything is drawn here, so there are no
-// image files. styles.css shows each art pixel as a block of screen pixels.
+// No image files: everything is drawn here and handed to styles.css as custom properties.
 export const PALETTE = {
   ink: '#2b2137', navy: '#183453', deep: '#20456b', sea: '#2b6a94', lite: '#3f8bb0', foam: '#c9ead9',
   white: '#fbf3dc', sand: '#eccf96', tan: '#c99a5b', grey: '#8d98a3', pale: '#c3cbc9', dark: '#566173',
   red: '#d1403a', orange: '#f08a3c', yellow: '#fbd45a', pink: '#e8786b', plum: '#7b3f61', skin: '#efb58a',
 };
 
-/** Makes a canvas and hands `draw` a pen: px(x, y, width, height, colour). */
+// draw gets a pen: px(x, y, width, height, colour)
 export function sprite(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -21,7 +19,7 @@ export function sprite(width, height, draw) {
   return canvas;
 }
 
-/** The same "random" numbers every time, so the sea does not change between visits. */
+// Same numbers every time, so the sea doesn't change between visits.
 export function seeded(seed) {
   let value = seed;
   return () => {
@@ -30,7 +28,6 @@ export function seeded(seed) {
   };
 }
 
-/** A filled circle, or a ring when `inner` is given. */
 export function disc(px, cx, cy, radius, colour, inner = -1) {
   for (let y = Math.floor(-radius); y <= radius; y += 1) {
     for (let x = Math.floor(-radius); x <= radius; x += 1) {
@@ -40,14 +37,11 @@ export function disc(px, cx, cy, radius, colour, inner = -1) {
   }
 }
 
-/** Draws rows of text where each letter stands for one coloured pixel. */
 function stencil(rows, colours) {
   return sprite(rows[0].length, rows.length, (px) => rows.forEach((row, y) => {
     [...row].forEach((letter, x) => { if (colours[letter]) px(x, y, 1, 1, colours[letter]); });
   }));
 }
-
-// --- The sea under a board: 12 pixels a square, lightly chequered ------------
 
 function water(even, odd, ripple, seed) {
   const random = seeded(seed);
@@ -72,8 +66,6 @@ const openSea = () => {
   });
 };
 
-// --- What a shot leaves behind -----------------------------------------------
-
 const FLAME = [
   ['............', '....r..r....', '....rr.r....', '...rrrrrr...', '..rrrorrrr..', '..rroooorr..',
     '.rrrooyorrr.', '.rrooyyoorr.', '.rrooyyoorr.', '..rroyyorr..', '...rrrrrr...', '............'],
@@ -90,7 +82,7 @@ const splash = () => sprite(12, 12, (px) => {
   px(5, 5, 2, 2, 'foam');
 });
 
-/** Four frames, 24 pixels each: a flash that swells, reddens and breaks up. */
+// 4 frames, 24px each. plume below is the same
 const burst = () => sprite(96, 24, (px) => {
   disc(px, 12, 12, 4, 'white');
   disc(px, 36, 12, 8, 'orange');
@@ -100,7 +92,6 @@ const burst = () => sprite(96, 24, (px) => {
   for (const [x, y, size] of [[2, 4, 3], [17, 2, 4], [10, 0, 2], [20, 13, 3], [1, 14, 4], [15, 19, 3], [7, 20, 2]]) px(72 + x, y, size, size, 'dark');
 });
 
-/** Four frames: a column of water goes up, falls back and leaves a ring. */
 const plume = () => sprite(96, 24, (px) => {
   px(11, 9, 2, 5, 'foam');
   px(34, 2, 4, 12, 'foam');
@@ -111,8 +102,7 @@ const plume = () => sprite(96, 24, (px) => {
   for (let i = 0; i < 12; i += 1) px(84 + Math.cos(i * 0.524) * 10, 12 + Math.sin(i * 0.524) * 10, 1, 1, 'foam');
 });
 
-// --- The captain. Left half only; the right half is its mirror image ---------
-
+// Left half of the face only, captain() mirrors each row.
 const FACE = [
   '......kkkkkk',
   '....kkwwwwww',
@@ -139,13 +129,13 @@ const FACE = [
   'kkbbbbkkwwww',
   'bbybbbbbkkkk',
 ];
+// rows that change when you lose
 const LOSING = { 12: '.ksshsssshhs', 13: '.kssssssssss', 14: '.kshssskkkss', 19: '...kwwwkwwww', 18: '...kwwwwkkkk' };
 const captain = (changes = {}) => stencil(
   FACE.map((row, i) => changes[i] ?? row).map((row) => row + [...row].reverse().join('')),
   { k: 'ink', w: 'white', y: 'yellow', t: 'sand', b: 'deep', h: 'pale', n: 'tan', s: 'skin' },
 );
 
-/** Hands the pictures to the stylesheet as custom properties. */
 export function installArt() {
   const pictures = {
     'open-sea': openSea(),

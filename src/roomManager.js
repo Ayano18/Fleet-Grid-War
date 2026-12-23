@@ -1,10 +1,4 @@
-// In-memory rooms and the game's state machine:
-//   WAITING -> PLACEMENT -> BATTLE -> FINISHED -> (rematch) PLACEMENT
-//
-// Emits events instead of touching sockets, so it can be tested on its own:
-//   state(room)              connection(room, player)   shot(room, shot)
-//   fleet(player, fleet)     over(room)                 closed(room)
-//   replaced(socketId)
+// WAITING -> PLACEMENT -> BATTLE -> FINISHED -> (rematch) PLACEMENT
 import { EventEmitter } from 'node:events';
 import { randomInt, randomUUID } from 'node:crypto';
 import * as config from './config.js';
@@ -35,12 +29,10 @@ export class RoomManager extends EventEmitter {
   } = {}) {
     super();
     Object.assign(this, { graceMs, idleTtlMs, finishedTtlMs, maxRooms, botDelay, rng });
-    this.rooms = new Map(); // room code -> room
+    this.rooms = new Map();
     this.sockets = new Map(); // socket id -> { room, player }
     this.#sweeper = setInterval(() => this.sweep(), sweepMs).unref();
   }
-
-  // --- Joining and leaving -------------------------------------------------
 
   createRoom({ socketId, playerName }) {
     const refusal = this.#refuseNewRoom(socketId);
@@ -76,7 +68,6 @@ export class RoomManager extends EventEmitter {
     return this.#seat(room, player);
   }
 
-  /** Puts a player back in their seat after a refresh or a dropped connection. */
   rejoin({ socketId, roomCode, playerToken }) {
     if (this.sockets.has(socketId)) return fail('ALREADY_IN_ROOM', 'You are already in a room.');
     const room = this.#findRoom(roomCode);
@@ -84,6 +75,7 @@ export class RoomManager extends EventEmitter {
       && room?.players.find((p) => p.token === playerToken && !p.left);
     if (!player) return fail('REJOIN_FAILED', 'That game is no longer available.');
 
+    // Seat is still open in another tab. The newest one wins.
     if (player.socketId) {
       this.sockets.delete(player.socketId);
       this.emit('replaced', player.socketId);
@@ -99,7 +91,6 @@ export class RoomManager extends EventEmitter {
     return this.#seat(room, player);
   }
 
-  /** A deliberate exit. During a battle this forfeits at once. */
   leave(socketId) {
     const session = this.sockets.get(socketId);
     if (!session) return NOT_IN_ROOM;
@@ -107,7 +98,6 @@ export class RoomManager extends EventEmitter {
     return { ok: true };
   }
 
-  /** Connection lost. The seat is held until the grace period runs out. */
   disconnect(socketId) {
     const session = this.sockets.get(socketId);
     if (!session) return; // never joined, or already replaced by a newer socket
@@ -120,9 +110,6 @@ export class RoomManager extends EventEmitter {
     this.emit('state', room);
   }
 
-  // --- Playing -------------------------------------------------------------
-
-  /** Suggests a layout. Nothing is locked in until submitFleet. */
   randomizeFleet(socketId) {
     const session = this.sockets.get(socketId);
     const refusal = this.#refusePlacement(session);
@@ -174,9 +161,7 @@ export class RoomManager extends EventEmitter {
     return { ok: true };
   }
 
-  // --- Views ---------------------------------------------------------------
-
-  /** Who is on this socket, or undefined. Counts as activity in the room. */
+  // Also counts as activity, so a room where people only chat is not swept.
   activeSession(socketId) {
     const session = this.sockets.get(socketId);
     if (session) this.#touch(session.room);
@@ -187,10 +172,7 @@ export class RoomManager extends EventEmitter {
     return room.players.find((p) => p !== player) ?? null;
   }
 
-  /**
-   * The public state of a room. It holds nothing that either player may not
-   * see, so it is the same for both apart from `youId`.
-   */
+  // Sent to both players, so nothing secret goes in here. Only youId differs.
   snapshot(room, viewer) {
     return {
       roomCode: room.code,
@@ -219,7 +201,7 @@ export class RoomManager extends EventEmitter {
     };
   }
 
-  /** `reconnectDeadlineMs` is time left, not a clock time, so clocks need not agree. */
+  // Time left instead of a timestamp, the two clocks may not agree.
   connectionOf(player) {
     return {
       connected: player.isBot || Boolean(player.socketId),
@@ -227,7 +209,7 @@ export class RoomManager extends EventEmitter {
     };
   }
 
-  /** What `player` is told when the game ends. The only full reveal there is. */
+  // The only place the full enemy fleet is ever sent.
   gameOver(room, player) {
     return {
       winnerId: room.winnerId,
@@ -236,9 +218,6 @@ export class RoomManager extends EventEmitter {
     };
   }
 
-  // --- Housekeeping --------------------------------------------------------
-
-  /** Drops rooms nobody has touched for a while, finished ones sooner. */
   sweep() {
     for (const room of [...this.rooms.values()]) {
       const ttl = room.phase === 'FINISHED' ? this.finishedTtlMs : this.idleTtlMs;
@@ -252,8 +231,6 @@ export class RoomManager extends EventEmitter {
     clearInterval(this.#sweeper);
     for (const room of [...this.rooms.values()]) this.#deleteRoom(room);
   }
-
-  // --- Internals -----------------------------------------------------------
 
   #findRoom(roomCode) {
     return typeof roomCode === 'string' ? this.rooms.get(roomCode.trim().toUpperCase()) : undefined;
@@ -285,7 +262,7 @@ export class RoomManager extends EventEmitter {
       turn: 0,
       winnerId: null,
       finishReason: null,
-      difficulty: null, // set only in bot rooms
+      difficulty: null,
       botTimer: null,
       lastActivity: Date.now(),
     };
@@ -295,12 +272,12 @@ export class RoomManager extends EventEmitter {
 
   #newPlayer(fields) {
     return {
-      id: randomUUID(), // public
-      token: null, // secret, people only
+      id: randomUUID(),
+      token: null, // secret, bots have none
       socketId: null,
       isBot: false,
       ai: null,
-      defence: null, // ships and shots received, once the fleet is locked in
+      defence: null,
       rematch: false,
       left: false,
       graceTimer: null,
@@ -316,7 +293,7 @@ export class RoomManager extends EventEmitter {
     return player;
   }
 
-  /** Private to the player who asked. Never broadcast. */
+  // Has the token in it. Only return this to the player it belongs to.
   #seat(room, player) {
     return {
       ok: true, roomCode: room.code, playerId: player.id, playerToken: player.token, playerName: player.name,
@@ -349,7 +326,6 @@ export class RoomManager extends EventEmitter {
     }
   }
 
-  /** The one path every shot takes, whoever fired it. */
   #shoot(room, shooter, row, col) {
     const result = resolveShot(this.opponentOf(room, shooter).defence, row, col);
     if (!result.ok) return result;
@@ -361,7 +337,7 @@ export class RoomManager extends EventEmitter {
     if (allSunk) {
       this.#finish(room, shooter, 'fleet_sunk');
     } else {
-      // Turns alternate after every shot. The one exception is the insane bot.
+      // the insane bot keeps its turn while it hits
       const keepsTurn = shooter.ai?.firesAgainAfterHit && outcome !== 'miss';
       if (!keepsTurn) room.turn = 1 - room.turn;
       this.#scheduleBot(room);

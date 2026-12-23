@@ -1,8 +1,7 @@
-// Load .env if there is one. Real environment variables take precedence.
 try {
   process.loadEnvFile();
 } catch {
-  // No .env file: the defaults below apply.
+  // no .env, use the defaults
 }
 
 export const HOST = process.env.HOST || '0.0.0.0';
@@ -28,7 +27,6 @@ export const IDLE_ROOM_TTL_MS = 30 * 60_000;
 export const FINISHED_ROOM_TTL_MS = 10 * 60_000;
 export const SWEEP_INTERVAL_MS = 60_000;
 
-// Per-socket limits, as { max, windowMs }.
 export const EVENT_RATE = Object.freeze({ max: 40, windowMs: 5_000 });
 export const JOIN_RATE = Object.freeze({ max: 10, windowMs: 30_000 }); // slows room code guessing
 export const CHAT_RATE = Object.freeze({ max: 5, windowMs: 5_000 });

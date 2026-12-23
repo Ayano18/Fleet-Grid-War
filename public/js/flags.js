@@ -1,6 +1,4 @@
-// International maritime signal flags, used to spell out a room code. The spoken
-// names help when the code is read out over a call. Room codes never use O, 0, I or 1.
-// Each flag is a rule that gives the colour of one pixel on a 30 by 24 grid.
+// Signal flags for the room code. O, 0, I and 1 are missing because codes never use them.
 import { sprite } from './art.js';
 
 const [WIDTH, HEIGHT] = [30, 24];
@@ -16,7 +14,7 @@ const box = (left, top, right, bottom, colour, under) => (x, y) => (
 const upright = (colour, under, middle = 15) => (x, y) => (
   Math.abs(x + 0.5 - middle) < 3 || Math.abs(y + 0.5 - 12) < 3 ? colour : under
 );
-/** How far down each diagonal is at this column, to compare with y. */
+// where each diagonal is at column x, to compare with y
 const falling = (x) => (x + 0.5) * 0.8;
 const rising = (x) => HEIGHT - falling(x);
 const saltire = (colour, under) => (x, y) => (
@@ -63,7 +61,7 @@ const FLAGS = {
   9: ['Nine', quarters(W, K, R, Y), 'pennant'],
 };
 
-/** Whether a pixel is part of the cloth, `edge` pixels in from the outline. */
+// is this pixel on the cloth, `edge` pixels in from the outline
 const SHAPES = {
   square: (x, y, edge) => x >= edge && x < WIDTH - edge && y >= edge && y < HEIGHT - edge,
   swallowtail: (x, y, edge) => SHAPES.square(x, y, edge)
@@ -82,7 +80,6 @@ function drawFlag(colourAt, shape) {
   });
 }
 
-/** One column per character: flag, character, spoken name. */
 export function createCodeHoist(code) {
   return [...code].map((character) => {
     const [name, colourAt, shape = 'square'] = FLAGS[character];

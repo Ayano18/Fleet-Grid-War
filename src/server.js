@@ -44,8 +44,6 @@ export function createGameServer(managerOptions) {
   app.get('/healthz', (req, res) => res.json({ ok: true, rooms: manager.rooms.size }));
   app.use(express.static(PUBLIC_DIR));
 
-  // --- Room manager events -> sockets --------------------------------------
-
   const toPlayer = (player, event, payload) => {
     if (player.socketId) io.to(player.socketId).emit(event, payload);
   };
@@ -69,8 +67,6 @@ export function createGameServer(managerOptions) {
   manager.on('closed', (room) => toRoom(room, 'room:closed', {}));
   manager.on('replaced', (socketId) => io.to(socketId).emit('session:replaced', {}));
 
-  // --- Sockets -> room manager ---------------------------------------------
-
   io.on('connection', (socket) => {
     const socketId = socket.id;
     const allowEvent = createRateLimiter(EVENT_RATE);
@@ -78,10 +74,8 @@ export function createGameServer(managerOptions) {
     const allowChat = createRateLimiter(CHAT_RATE);
     const tooFast = () => fail('RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
 
-    /**
-     * Every client event comes through here. Refusals go out as action:error;
-     * the acknowledgement, if the client asked for one, carries the same reply.
-     */
+    // A refusal goes out twice on purpose: action:error is what the player sees, the ack
+    // is what the client code waits on. args may or may not end with an ack callback.
     const on = (event, handler, { payload: needsPayload = true } = {}) => {
       socket.on(event, (...args) => {
         const ack = typeof args.at(-1) === 'function' ? args.pop() : null;
@@ -134,7 +128,7 @@ export function createGameServer(managerOptions) {
   });
 
   const close = async () => {
-    await io.close(); // disconnects every client and closes the HTTP server
+    await io.close(); // also closes httpServer
     manager.close(); // after the disconnects, so no grace timer outlives us
   };
 

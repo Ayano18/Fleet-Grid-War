@@ -1,7 +1,5 @@
-// Pure game rules. Nothing in here knows about sockets, rooms or timers.
 import { FLEET, GRID_SIZE } from './config.js';
 
-/** A refused action. Successful results have `ok: true` instead. */
 export const fail = (code, message) => ({ ok: false, code, message });
 export const cellKey = (row, col) => row * GRID_SIZE + col;
 
@@ -16,11 +14,8 @@ export function shipCells({ row, col, orientation }, length) {
   ));
 }
 
-/**
- * Checks an untrusted fleet. Names and lengths come from FLEET, never from the
- * client. Ships may touch but not overlap.
- * Returns { ok: true, ships } or { ok: false, code, message }.
- */
+// Never trust the client here: names and lengths come from FLEET, not from what was sent.
+// Touching ships are fine, overlapping ones are not.
 export function validateFleet(ships) {
   if (!Array.isArray(ships) || ships.length !== FLEET.length) {
     return fail('BAD_FLEET', 'Place every ship exactly once.');
@@ -52,11 +47,11 @@ export function validateFleet(ships) {
   return { ok: true, ships: valid };
 }
 
-/** Returns a valid fleet in the same shape validateFleet produces. */
 export function generateRandomFleet(rng = Math.random) {
   const pick = (n) => Math.floor(rng() * n);
   const occupied = new Set();
   return FLEET.map(({ id, name, length }) => {
+    // Retries until the ship fits, so an rng that always returns the same number hangs here.
     for (;;) {
       const orientation = pick(2) ? 'V' : 'H';
       const along = pick(GRID_SIZE - length + 1);
@@ -70,7 +65,6 @@ export function generateRandomFleet(rng = Math.random) {
   });
 }
 
-/** What the game tracks for the player being fired at. */
 export function createDefenderState(ships) {
   return {
     ships: ships.map((ship) => ({ ...ship, hits: 0 })),
@@ -79,13 +73,9 @@ export function createDefenderState(ships) {
 }
 
 export const isSunk = (ship) => ship.hits >= ship.length;
-/** The only ship details that ever go to the other player. */
+// All the other player is ever allowed to know about a ship.
 export const revealShip = ({ id, name, length, cells }) => ({ id, name, length, cells });
 
-/**
- * Applies a shot to the defender.
- * Returns { ok, outcome, sunkShip?, allSunk }, or a refusal that changes nothing.
- */
 export function resolveShot(defenderState, row, col) {
   if (!inBounds(row, col)) return fail('OUT_OF_BOUNDS', 'That square is off the grid.');
   const { ships, shots } = defenderState;
@@ -99,6 +89,7 @@ export function resolveShot(defenderState, row, col) {
   ship.hits += 1;
   if (!isSunk(ship)) return { ok: true, outcome: 'hit', allSunk: false };
 
+  // its earlier hits turn into 'sunk' as well
   for (const c of ship.cells) shots.get(cellKey(c.row, c.col)).outcome = 'sunk';
   return { ok: true, outcome: 'sunk', sunkShip: revealShip(ship), allSunk: ships.every(isSunk) };
 }

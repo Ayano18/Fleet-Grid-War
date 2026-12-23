@@ -1,5 +1,3 @@
-// The title screen: a battleship at anchor in front of a dithered sunset. It is
-// redrawn a few times a second, like an old console, and only while it is visible.
 import { disc, PALETTE, seeded } from './art.js';
 
 const FRAME_MS = 280;
@@ -7,7 +5,6 @@ const SHIP_WIDTH = 158;
 const SKY = ['#3b3a67', '#6b4775', '#b2586f', '#e8786b', '#f5a45d', '#fbd47a'];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // 4x4 dither order
 
-/** `panel()` returns the visible menu window; the ship is placed to stay clear of it. */
 export function createScene(canvas, panel) {
   const context = canvas.getContext('2d');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,7 +19,6 @@ export function createScene(canvas, panel) {
   };
   const px = penFor(context);
 
-  /** Works out the pixel size and where the horizon and ship go. */
   function measure() {
     const box = canvas.getBoundingClientRect();
     const menu = panel().getBoundingClientRect();
@@ -53,7 +49,8 @@ export function createScene(canvas, panel) {
     const target = backdrop.getContext('2d');
     const pen = penFor(target);
 
-    // One four-pixel-wide strip of sky, repeated across
+    // Dithered sky: each row sits between two colours, and BAYER decides which pixels already
+    // get the next one. The pattern repeats every 4px, so draw one strip and tile it.
     const strip = document.createElement('canvas');
     strip.width = 4;
     strip.height = horizon;

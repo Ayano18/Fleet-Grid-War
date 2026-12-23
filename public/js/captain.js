@@ -1,8 +1,6 @@
-// What the captain says under "Your shot". He only repeats what both players can
-// already see, so he never gives away where a ship is.
+// Only repeats what both players can already see, so he can't give away a ship.
 import { coord, shipCells } from './boardView.js';
 
-/** `shot` is the latest shot:result, or null when there has not been one yet. */
 export function captainLine({ shot, state, myShips, myTurn }) {
   if (!shot) return myTurn ? 'Pick a square in their waters.' : 'Stand by, gunners.';
   const { row, col, outcome, sunkShip } = shot;
