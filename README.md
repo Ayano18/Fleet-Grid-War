@@ -1,6 +1,6 @@
 # Fleet Grid War
 
-[![Tests](https://github.com/Ayano18/Battle-Ship-Game/actions/workflows/ci.yml/badge.svg)](https://github.com/Ayano18/Battle-Ship-Game/actions/workflows/ci.yml)
+[![Tests](https://github.com/Ayano18/Fleet-Grid-War/actions/workflows/ci.yml/badge.svg)](https://github.com/Ayano18/Fleet-Grid-War/actions/workflows/ci.yml)
 
 A two-player naval guessing game for the browser, drawn like an old console game. Hide five ships, then take turns firing at the other grid. Share a room code with a friend, or fight a bot with five difficulty levels.
 
@@ -19,8 +19,8 @@ It uses Node.js, Express 5, Socket.IO 4, Bootstrap 5 and plain JavaScript. There
 You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
-git clone https://github.com/Ayano18/Battle-Ship-Game.git
-cd Battle-Ship-Game
+git clone https://github.com/Ayano18/Fleet-Grid-War.git
+cd Fleet-Grid-War
 npm install
 npm start
 ```

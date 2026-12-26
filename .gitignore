@@ -1,21 +1,18 @@
-# Installed by npm install
 node_modules/
 
-# Private settings. Only the example belongs in the repository.
+# keep the example, never the real one
 .env
 .env.*
 !.env.example
 
-# Logs
 *.log
 logs/
 
-# Editors. launch.json is kept because it makes F5 start the game.
+# launch.json stays so F5 starts the game
 .vscode/*
 !.vscode/launch.json
 .idea/
 
-# Operating systems
 .DS_Store
 Thumbs.db
 desktop.ini
